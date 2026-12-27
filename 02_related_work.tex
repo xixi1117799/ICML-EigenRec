@@ -1,5 +1,8 @@
 \section{Related Work}
 \label{sec:related-work}
-% TODO: Deep GNNs and over-smoothing; polynomial and spectral graph filters;
-% recurrent and rational graph filters.
-\textit{[Related work to be updated.]}
+
+\textbf{Deep GNNs and over-smoothing.} Repeated neighborhood aggregation can suppress non-principal variation and drive node representations toward restricted spectral subspaces \citep{oono2020expressive,yang2020oversmoothing,chen2020topological}. Existing methods address deep propagation through architectural changes or representation normalization, including PairNorm \citep{zhao2020pairnorm} and GCNII \citep{chen2020gcnii}. EigenRec instead studies the modal dynamics of a fixed depth-shared recurrence under explicit stability conditions.
+
+\textbf{Polynomial and spectral graph filters.} Spectral GNNs express graph convolution as a function of a graph operator. Chebyshev filtering provides localized polynomial approximations without explicit eigendecomposition \citep{defferrard2016cheb}, while GCN uses a localized first-order approximation \citep{kipf2017gcn}. Representative polynomial spectral GNNs include generalized PageRank coefficients in GPR-GNN \citep{chien2021gpr}, Bernstein polynomial bases in BernNet \citep{he2021bernnet}, and orthogonal polynomial bases in JacobiConv \citep{wang2022spectral}. These methods construct flexible finite-order spectral responses, while EigenRec analyzes the dynamics of repeatedly applying one fixed recurrence.
+
+\textbf{Recurrent and rational graph filters.} Recursion has also been used to implement rational graph filters. CayleyNets employ rational spectral functions for frequency-selective graph convolutions \citep{levie2019cayley}, while ARMA graph convolutions realize flexible rational responses through distributed recursive computation \citep{bianchi2022arma}. Implicit GNNs define representations through fixed-point equations and derive sufficient conditions for well-posed equilibrium propagation \citep{gu2020implicit}. These studies establish that recurrence, rational responses, and stability-oriented analysis are not unique to cubic filters; the modal stability of a shared higher-order recurrence remains a distinct focus.
