@@ -1,0 +1,58 @@
+% ICML 2027 anonymous submission — EigenRec
+\documentclass{article}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2027}
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\icmltitlerunning{EigenRec: Stable Spectral Rescaling for Graph Neural Networks}
+\begin{document}
+\twocolumn[
+\icmltitle{EigenRec: Stable Spectral Rescaling for Graph Neural Networks via Eigenvalue-Adaptive Transient Filtering}
+\begin{icmlauthorlist}
+  \icmlauthor{Anonymous Author(s)}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{Anonymous Institution}
+\icmlkeywords{Graph Neural Networks, Spectral Filtering, Recurrence, Stability}
+\vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\input{01_introduction}
+\input{02_related_work}
+\input{03_method_theory}
+\input{04_experiments}
+\input{05_conclusion}
+\input{06_statements}
+
+% Temporary: show the starter bibliography before section text is migrated.
+% Remove \nocite{*} once citations are inserted in the text.
+\nocite{*}
+\bibliography{references}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+\input{appendix}
+\end{document}
