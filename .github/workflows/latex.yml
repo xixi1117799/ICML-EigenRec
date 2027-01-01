@@ -13,16 +13,24 @@ permissions:
 
 jobs:
   build-paper:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
       - name: Install LaTeX
+        timeout-minutes: 10
         run: |
-          sudo apt-get update
-          sudo apt-get install -y latexmk \
+          sudo apt-get -o Acquire::Retries=3 \
+            -o Acquire::http::Timeout=30 \
+            -o Acquire::https::Timeout=30 update
+
+          sudo apt-get -o Acquire::Retries=3 \
+            -o Acquire::http::Timeout=30 \
+            -o Acquire::https::Timeout=30 install -y \
+            latexmk \
             texlive-latex-extra \
             texlive-fonts-recommended \
             texlive-science \
