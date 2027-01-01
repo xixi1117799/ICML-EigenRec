@@ -1,12 +1,94 @@
+% Working experimental protocol based on the latest thesis draft.
+% The experiments and final coefficient selection are not yet verified as completed.
+% Upload experiment_refs.bib and use \bibliography{references,experiment_refs}
+% in main.tex, or append the new BibTeX entries to references.bib.
 \section{Experiments}
 \label{sec:experiments}
-\textit{[Experimental setup and protocols to be updated.]}
 
-\subsection{Recurrence-Order Ablation}
-\textit{[Ablation results to be updated.]}
+The experimental evaluation of EigenRec addresses five questions: (i) how the model compares with representative GNNs in node classification; (ii) how its spectral response and node representations evolve with propagation depth; (iii) which components of the recurrence account for its behavior; (iv) how coefficient choice affects performance and transfers across datasets; and (v) what computational costs the recurrent design incurs.
 
-\subsection{Numerical Root Diagnostics}
-\textit{[Root diagnostics to be updated.]}
+\subsection{Node Classification Benchmarks}
+\label{sec:node-benchmark}
 
-\subsection{Certified Coefficient Region}
-\textit{[Coefficient-region experiments to be updated.]}
+\paragraph{Datasets and evaluation protocol.}
+We consider ten public graph datasets spanning citation, webpage, Wikipedia, and coauthorship networks. The citation datasets are Cora, CiteSeer, and PubMed \citep{yang2016planetoid}; the webpage datasets are Cornell, Texas, and Wisconsin; and the Wikipedia datasets are Chameleon and Squirrel, using the Geom-GCN versions \citep{pei2020geomgcn}. The coauthorship datasets are Coauthor CS and Coauthor Physics \citep{shchur2018pitfalls}. Their statistics are summarized in \cref{tab:benchmark-datasets}.
+
+\begin{table}[t]
+\caption{Statistics of the ten node classification benchmarks. Features denotes the input feature dimensionality.}
+\label{tab:benchmark-datasets}
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Dataset & Nodes & Features & Classes \\
+\midrule
+Cora & 2,708 & 1,433 & 7 \\
+CiteSeer & 3,327 & 3,703 & 6 \\
+PubMed & 19,717 & 500 & 3 \\
+Cornell & 183 & 1,703 & 5 \\
+Texas & 183 & 1,703 & 5 \\
+Wisconsin & 251 & 1,703 & 5 \\
+Chameleon & 2,277 & 2,325 & 5 \\
+Squirrel & 5,201 & 2,089 & 5 \\
+Coauthor CS & 18,333 & 6,805 & 15 \\
+Coauthor Physics & 34,493 & 8,415 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We adopt transductive node classification: the complete graph and node features are available during training, while only labels of training nodes enter the supervised loss. For each dataset, ten stratified random splits are generated with approximate train/validation/test proportions of 60\%/20\%/20\%. Within each class, the training and validation counts are rounded down, and remaining nodes are assigned to the test set; singleton classes are assigned to training. Split seeds are $0,\ldots,9$, paired with training seeds $42,\ldots,51$. All methods use the same saved splits and corresponding seeds. Model selection is performed independently on the validation set of each split; test labels are withheld until final evaluation. These are repeated random splits, rather than ten-fold cross-validation.
+% TODO: verify final dataset files and preprocessing, edge counts, class coverage and software versions against the actual experimental pipeline.
+
+\paragraph{Baselines.}
+We compare EigenRec with six representative methods, grouped by their propagation mechanisms: (i) classical graph propagation, GCN \citep{kipf2017gcn} and APPNP \citep{gasteiger2019appnp}; (ii) polynomial spectral filters, GPR-GNN \citep{chien2021gpr}, ChebNetII \citep{he2022chebnetii}, and NewtonNet \citep{xu2024shapeaware}; and (iii) higher-order residual propagation, ClenshawGCN \citep{guo2023clenshaw}. These comparisons distinguish fixed graph convolution, initial-feature retention, learned polynomial responses, and history-dependent propagation from our certified shared-coefficient recurrence. Baselines are trained under the same data splits and evaluation budget, retaining their method-specific hyperparameters.
+% TODO: record baseline implementation versions, method-specific search ranges and exact preprocessing; ensure label-dependent tuning (including homophily estimates if used) does not use test labels.
+
+\paragraph{Architecture and optimization.}
+EigenRec uses a two-layer MLP encoder with dimensions $F\to d\to d$, where $F$ is the input feature dimension and $d$ is the hidden dimension. A ReLU activation and dropout follow the first layer; the second layer produces the initial representation $Z$ without a further activation. The three recurrent states are initialized with the same $Z$. After $T$ applications of the graph operator, a linear classifier maps $G^{(T+2)}$ to class logits. The recurrence contains no additional activation, dropout, or feature normalization.
+
+Full-batch training minimizes the mean cross-entropy on labeled training nodes using Adam. The recurrence coefficients remain fixed, while gradients update the encoder and classifier. Training is limited to 2,000 epochs with early stopping after 200 consecutive epochs without improvement in validation accuracy. The checkpoint with the highest validation accuracy is selected; ties retain the earlier checkpoint. Dropout is disabled for validation and testing.
+
+\paragraph{Hyperparameter selection.}
+For EigenRec, the search space consists of hidden dimension $d\in\{64,128\}$, learning rate $\{0.003,0.01,0.03\}$, dropout $\{0,0.5,0.7\}$, weight decay $\{0,5\times10^{-4},5\times10^{-3}\}$, and propagation depth $T\in\{1,2,4,8,16,32,64\}$. Each method has a budget of up to 24 prespecified candidate configurations per split, including a default configuration and coverage of its considered propagation depths or filter orders. Configurations are evaluated using the respective training and validation sets, with validation accuracy determining the selected configuration and a predetermined candidate order breaking ties. Test performance is evaluated only after model selection. The recurrence coefficients are excluded from this per-dataset search.
+% TODO: save random-search seed, all candidate lists and default configurations; confirm whether the final run reuses the chosen checkpoint or independently retrains with the paired seed.
+
+\paragraph{Global recurrence coefficient selection.}
+The coefficient configuration is selected independently of the ten evaluation datasets using Amazon Photo \citep{shchur2018pitfalls} as a single development graph. After specifying the spectral intervals and reference-radius parameters satisfying the theoretical conditions, we construct nine certified candidates using the parameterization in \cref{eq:parameter}. Each candidate is evaluated on three stratified development splits (split seeds $0,1,2$) and at update counts $T\in\{4,16,64\}$, using matched, prespecified training seeds for the corresponding splits. The development settings are fixed at $d=64$, learning rate $0.01$, dropout $0.5$, and weight decay $5\times10^{-4}$. All candidates are independently initialized and trained under the same protocol.
+
+The mean of the nine best validation accuracies for each candidate defines its selection score, following \cref{eq:score}. This requires 81 development training runs in total. The winning configuration is fixed across all evaluation datasets, splits, and propagation depths for the primary model. No evaluation-dataset labels enter this global selection, and no trained network weights from the development stage are transferred to the benchmark models.
+% TODO before reporting results: specify lambda_low, lambda_high, bar_lambda, theta, r_*, all nine candidate coefficients, development training seeds, and selected c^* with its score.
+
+\paragraph{Evaluation metric and reporting.}
+We report test node classification accuracy (in percent), defined as the number of correctly classified test nodes divided by the number of test nodes. For each model and dataset, we summarize the ten split-wise accuracies by their arithmetic mean and sample standard deviation. Differences in accuracy are expressed in percentage points. In the main results table, bold and underlined entries will respectively indicate the largest and second-largest mean accuracies; these annotations do not imply statistical significance.
+
+% TODO: insert the main ten-dataset accuracy table and a dataset-wise discussion only after verified runs.
+% Avoid claims of overall superiority or oversmoothing mitigation before the corresponding evidence exists.
+
+\subsection{Propagation Depth and Spectral Analysis}
+\label{sec:depth-spectral}
+% TODO: controlled experiments at matched graph-operator application counts;
+% plot h_T(lambda) against lambda^T, mark target spectral intervals,
+% and compare propagation starting from identical Z to isolate the filter.
+% Report classification and representation diagnostics at increasing depths
+% (e.g., PairSim, effective rank, normalized Dirichlet energy).
+% Distinguish characteristic-root separation from finite-depth response.
+
+\subsection{Ablation Studies}
+\label{sec:ablation}
+% TODO: compare ordinary repeated propagation and lower-order/history variants
+% with identical encoder, classifier, splits, seeds and operator-call budgets.
+% Add a matched effective-polynomial-order control where technically meaningful.
+% Do not use old non-normalized recurrence results as evidence for the new model.
+
+\subsection{Coefficient Sensitivity and Cross-Dataset Transfer}
+\label{sec:sensitivity}
+% TODO: study coefficient allocations and their interaction with T;
+% compare the global certified c^* with prespecified diagnostic configurations.
+% If any dataset-specific coefficients are assessed, label them as a separate
+% diagnostic and select them by validation only, not by evaluation test labels.
+
+\subsection{Computational Efficiency}
+\label{sec:efficiency}
+% TODO: compare trainable parameter counts, runtime, peak memory and actual
+% graph-operator application counts under a matched hardware/software setup.
+% Separate inference rolling-state memory from training activation memory.
