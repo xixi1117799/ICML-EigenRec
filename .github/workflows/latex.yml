@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: latex-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-paper:
     runs-on: ubuntu-24.04
@@ -23,11 +27,13 @@ jobs:
       - name: Install LaTeX
         timeout-minutes: 10
         run: |
-          sudo apt-get -o Acquire::Retries=3 \
+          sudo apt-get \
+            -o Acquire::Retries=3 \
             -o Acquire::http::Timeout=30 \
             -o Acquire::https::Timeout=30 update
 
-          sudo apt-get -o Acquire::Retries=3 \
+          sudo apt-get \
+            -o Acquire::Retries=3 \
             -o Acquire::http::Timeout=30 \
             -o Acquire::https::Timeout=30 install -y \
             latexmk \
@@ -37,6 +43,7 @@ jobs:
             texlive-publishers
 
       - name: Compile manuscript
+        timeout-minutes: 5
         run: |
           latexmk -pdf \
             -interaction=nonstopmode \
@@ -44,7 +51,7 @@ jobs:
             main.tex
 
       - name: Upload PDF
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ICML-EigenRec-PDF
           path: main.pdf
@@ -52,8 +59,46 @@ jobs:
 
       - name: Upload compilation log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: LaTeX-build-log
           path: main.log
           if-no-files-found: ignore
+
+  publish-pdf:
+    needs: build-paper
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v5
+        with:
+          ref: pdf-preview
+          path: preview
+
+      - name: Download compiled PDF
+        uses: actions/download-artifact@v7
+        with:
+          name: ICML-EigenRec-PDF
+          path: compiled
+
+      - name: Publish latest PDF
+        run: |
+          cp compiled/main.pdf preview/main.pdf
+          cd preview
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add main.pdf
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Update compiled manuscript"
+            git push origin pdf-preview
+          fi
+
