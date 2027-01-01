@@ -86,7 +86,7 @@ jobs:
             git commit -m "Update compiled manuscript"
             git push origin pdf-preview
           fi
-        publish-pdf:
+ publish-pdf:
     needs: build-paper
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
