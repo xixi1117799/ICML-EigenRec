@@ -4,20 +4,20 @@
 Given an undirected graph with nonnegative symmetric adjacency matrix $A\in\mathbb{R}^{N\times N}$, define the self-loop-augmented adjacency, degree matrix, and propagation operator by
 \begin{equation}
 \begin{aligned}
-\widetilde A &= A+I_N,\
-\widetilde D &= \operatorname{diag}(\widetilde A\mathbf{1}),\
+\widetilde A &= A+I_N,\quad
+\widetilde D = \operatorname{diag}(\widetilde A\mathbf{1}),\\
 \widehat A &= \widetilde D^{-1/2}\widetilde A\widetilde D^{-1/2}.
 \end{aligned}
 \label{eq:operator}
 \end{equation}
-Here $\widehat A$ is real symmetric, and the positive diagonal of $\widetilde A$ implies that its spectrum lies in $(-1,1]$. Eigenvalue $1$ has multiplicity equal to the number of connected components. In a connected graph, the corresponding eigenvector is proportional to $\widetilde D^{1/2}\mathbf{1}$. The spectrum of $\widehat A$ plays a central role in spectral GNNs, where filters modulate graph-signal components according to their associated eigenvalues \citep{defferrard2016cheb}.
+Here $\widehat A$ is real symmetric, with spectrum in $(-1,1]$ by normalization and the positive self-loops (see \cref{app:graph}). Eigenvalue $1$ has multiplicity equal to the number of connected components. In a connected graph, the corresponding eigenvector is proportional to $\widetilde D^{1/2}\mathbf{1}$. The spectrum of $\widehat A$ plays a central role in spectral GNNs, where filters modulate graph-signal components according to their associated eigenvalues \citep{defferrard2016cheb}.
 
-To motivate our model, we first use heuristic experiments to examine whether retaining dominant eigenmodes of $\widehat A$ in spectral filtering largely preserves predictive performance. These experiments inspire a depth-shared third-order recurrence that controls spectral persistence without explicit eigendecomposition.
+The experiments below motivate a depth-shared recurrence. We first derive the response after exactly $T$ updates and its limit as $T$ grows. We then ask which coefficients separate the characteristic roots of two spectral intervals and how that separation constrains the observable response.
 
 \subsection{Heuristic Experiments on Spectral Filtering}
 \label{sec:heuristic}
 
-We first ask whether classification can benefit from suppressing small-magnitude eigenmodes of the propagation operator while slowing the attenuation of the remaining modes. To examine these two effects, we construct a modified operator by truncating eigenvalues of small magnitude and rescaling the retained nonzero eigenvalues toward $+1$ or $-1$. We then replace $\widehat A$ with this operator in APPNP and SGNN and compare their classification accuracy with that obtained using the original operator. The aim is to motivate EigenRec's design objective: to control the persistence of different spectral components through stable recurrent propagation, without requiring explicit eigendecomposition.
+Can we reduce the contribution of small-magnitude modes to propagation while retaining more of the others? To examine these two effects, we construct a modified operator by truncating eigenvalues of small magnitude and rescaling the retained nonzero eigenvalues toward $+1$ or $-1$. We then replace $\widehat A$ with this operator in APPNP and SGNN and compare their classification accuracy with that obtained using the original operator. The aim is to motivate EigenRec's design objective: to control the persistence of different spectral components through stable recurrent propagation, without requiring explicit eigendecomposition.
 
 \textbf{Spectral truncation and rescaling.} Write the eigendecomposition of $\widehat A$ as
 \begin{equation}
@@ -41,7 +41,7 @@ The resulting diagonal matrix and modified propagation operator are
 \widehat A_{\beta,\gamma}&=U\Lambda_{\beta,\gamma}U^\top.
 \end{aligned}
 \end{equation}
-The two parameters play distinct roles. Truncation controls which modes remain in the operator, giving $\operatorname{rank}(\widehat A_{\beta,\gamma})\leq N-\lfloor\beta N\rfloor$. Rescaling leaves this retained set unchanged but reduces each nonzero eigenvalue's distance to its corresponding endpoint, $+1$ or $-1$, by a factor of $1-\gamma$. Because repeated operator application raises each eigenvalue to successive powers, the resulting increase in magnitude slows the attenuation of retained modes without moving the spectrum outside $[-1,1]$. To distinguish the effects of these operations, we use $(\beta,\gamma)=(0,0)$ as the unmodified baseline, $\gamma=0$ to examine truncation alone, and $\gamma>0$ at a fixed $\beta$ to examine the additional effect of rescaling.
+For a nested truncation sweep one can fix the eigenbasis and tie order; splitting a repeated eigenspace can make truncation basis dependent. Truncation controls which modes remain in the operator, giving $\operatorname{rank}(\widehat A_{\beta,\gamma})\leq N-\lfloor\beta N\rfloor$. Rescaling leaves this retained set unchanged but reduces each nonzero eigenvalue's distance to its corresponding endpoint, $+1$ or $-1$, by a factor of $1-\gamma$. Because repeated operator application raises each eigenvalue to successive powers, the resulting increase in magnitude slows the attenuation of retained modes without moving the spectrum outside $[-1,1]$. To distinguish the effects of these operations, we use $(\beta,\gamma)=(0,0)$ as the unmodified baseline, $\gamma=0$ to examine truncation alone, and $\gamma>0$ at a fixed $\beta$ to examine the additional effect of rescaling.
 
 \textbf{Application to APPNP and SGNN.} To test whether operator-level changes translate into classification benefits, we evaluate APPNP \citep{gasteiger2019appnp} and SGNN using the modified operator. The polynomial SGNN combines multiple powers of the modified operator:
 \begin{equation}
@@ -50,7 +50,7 @@ h(\widehat A_{\beta,\gamma})&=\sum_{k=0}^{K}w_k\widehat A_{\beta,\gamma}^{k},\\
 f(\widehat A_{\beta,\gamma},X)&=f_{\vartheta_2}\big(h(\widehat A_{\beta,\gamma})f_{\vartheta_1}(X)\big),
 \end{aligned}
 \end{equation}
-where $\{w_k\}_{k=0}^K$ are polynomial coefficients and $f_{\vartheta_1}$ and $f_{\vartheta_2}$ are nonlinear transformations with parameters $\vartheta_1$ and $\vartheta_2$. We use $K=10$ for APPNP and $K=20$ for SGNN. These experiments examine whether spectral truncation and rescaling affect predictive performance.
+where $\{w_k\}_{k=0}^K$ are polynomial coefficients and $f_{\vartheta_1}$ and $f_{\vartheta_2}$ are nonlinear transformations with parameters $\vartheta_1$ and $\vartheta_2$. We use $K=10$ for APPNP and $K=20$ for SGNN. Zeroing an operator eigenvalue need not remove that component from the output: the SGNN filter still has gain $w_0$ at zero, and APPNP reinjects the input.
 
 % Both numerical tables are transcribed from the previous ICLR manuscript.
 % TODO: restore dataset, split, seed and protocol provenance before submission.
@@ -89,20 +89,20 @@ $\beta\backslash\gamma$ & 0 & 0.1 & 0.2 & 0.3\\
 \end{tabular}
 \end{table*}
 
-\textbf{Observations and motivations.} Tables~\ref{tab:heuristic-appnp} and \ref{tab:heuristic-sgnn} report the results. We first examine truncation alone by comparing entries with $\gamma=0$. APPNP attains 81.81\% mean accuracy at $\beta=0.5$, compared with 81.38\% using the original operator, while SGNN attains 82.07\% at $\beta=0.6$, compared with its baseline of 81.97\%. Thus, in these settings, removing a substantial fraction of the operator's eigenmodes does not reduce mean classification accuracy.
+\textbf{Observations and motivations.} Tables~\ref{tab:heuristic-appnp} and \ref{tab:heuristic-sgnn} report the results. We first examine truncation alone by comparing entries with $\gamma=0$. APPNP attains 81.81\% mean accuracy at $\beta=0.5$, compared with 81.38\% using the original operator, while SGNN attains 82.07\% at $\beta=0.6$, compared with its baseline of 81.97\%. Thus, in these settings, zeroing a substantial fraction of the operator's eigenmodes does not reduce mean classification accuracy.
 
 We next examine whether rescaling can improve performance at a fixed truncation level. For APPNP with $\beta=0.8$, increasing $\gamma$ from 0 to 0.1 raises mean accuracy from 81.54\% to 82.03\%; for SGNN with $\beta=0.5$, the same change raises mean accuracy from 81.78\% to 82.86\%. These rescaled configurations also achieve the highest means in their respective grids, exceeding the unmodified baselines by 0.65 and 0.89 percentage points. Together, the comparisons suggest that a reduced-rank propagation operator can remain effective, and that adjusting the magnitudes of its retained eigenvalues can yield an additional benefit.
 
-These observations motivate selective control of spectral persistence during propagation. Since explicitly constructing $\widehat A_{\beta,\gamma}$ requires eigendecomposition, which can be computationally prohibitive for large-scale graphs and can destroy sparsity, EigenRec applies a depth-shared recurrence directly to $\widehat A$. It does not reproduce hard truncation and rescaling; instead, the shared recurrence controls mode-dependent persistence.
+These grid comparisons are descriptive and do not establish statistical significance. They motivate selective control of spectral persistence during propagation. Since explicitly constructing $\widehat A_{\beta,\gamma}$ requires eigendecomposition, which can be computationally prohibitive for large-scale graphs and can destroy sparsity, EigenRec applies a depth-shared recurrence directly to $\widehat A$. It does not reproduce hard truncation and rescaling; instead, the shared recurrence controls mode-dependent persistence.
 
 \subsection{Repeated Propagation and Model Architecture}
 \label{sec:recurrence}
-Let $Z=f_{\vartheta}(X)\in\mathbb{R}^{N\times d}$ denote the encoded node features, and let $u_i$ be column $i$ of $U$ in \cref{eq:eigen}. With $z_i=u_i^\top Z$, ordinary repeated propagation yields
+Let $Z=f_{\vartheta}(X)\in\mathbb{R}^{N\times d}$ denote the encoded node features, and let $u_i$ be column $i$ of $U$ in \cref{eq:eigen}. With $z_i=u_i^\top Z$, ordinary propagation after $T$ updates yields
 \begin{equation}
 H^{(T)}=\widehat A^T Z=\sum_{i=1}^N\lambda_i^T u_i z_i.
 \label{eq:baseline}
 \end{equation}
-Let $\Pi_1=\sum_{i:\lambda_i=1}u_i u_i^\top$ be the orthogonal projector onto the principal eigenspace. Since $|\lambda_i|<1$ for non-principal modes, $H^{(T)}\to\Pi_1Z$. Moreover, the Dirichlet energy with respect to $I-\widehat A$ is
+Let $\Pi_1=\sum_{i:\lambda_i=1}u_i u_i^\top$ be the orthogonal projector onto the principal eigenspace. Since $|\lambda_i|<1$ for non-principal modes, $H^{(T)}\to\Pi_1Z$. Define $\mathcal E(H)=\operatorname{tr}(H^\top(I-\widehat A)H)$. Then
 \begin{equation}
 \mathcal E(H^{(T)})=\sum_{i=1}^N(1-\lambda_i)|\lambda_i|^{2T}\|z_i\|_2^2.
 \end{equation}
@@ -126,11 +126,11 @@ Here $T$ is the actual number of applications of $\widehat A$, and the final sta
 \begin{equation}
 \widehat Y=\operatorname{softmax}\big(G^{(T+2)}W_o+\mathbf{1}b_o^\top\big).
 \end{equation}
-The recurrent module uses no extra nonlinearities, normalization, or dropout between propagation steps.
+The recurrent module uses no intermediate nonlinearities, normalization, or dropout. Throughout the analysis we fix $Z$, use the identical initial states above, and assume \cref{eq:simplex}. Comparisons hold at equal update counts before classification.
 
 \subsection{Finite-Depth Spectral Response}
 \label{sec:spectral-response}
-Projecting \cref{eq:recurrence} onto each $u_i$ gives an independent scalar recurrence for $g_i^{(\ell)}=u_i^\top G^{(\ell)}$. Define
+Projecting \cref{eq:recurrence} onto each $u_i$ gives a scalar recurrence shared by all channels of $g_i^{(\ell)}=u_i^\top G^{(\ell)}$. Define
 \begin{equation}
 \begin{aligned}
 q_0(\lambda)&=q_1(\lambda)=q_2(\lambda)=1,\\
@@ -142,9 +142,9 @@ q_{\ell+3}(\lambda)&=\lambda\big(c_2q_{\ell+2}(\lambda)
 
 \begin{proposition}[Spectral representation]
 \label{prop:representation}
-For every $\ell\geq0$, $G^{(\ell)}=q_\ell(\widehat A)Z$. In particular, the response after $T$ actual updates is $h_T(\lambda)=q_{T+2}(\lambda)$. Under \cref{eq:simplex}, for $T\geq1$,
+For every $\ell\geq0$, $G^{(\ell)}=q_\ell(\widehat A)Z$. In particular, the response after $T$ actual updates is $h_T(\lambda)=q_{T+2}(\lambda)$. For $T\geq1$, let $m_T=\lceil T/3\rceil$. Then
 \begin{equation}
-h_T(\lambda)=\sum_{k=1}^T a_{T,k}\lambda^k,\quad a_{T,k}\geq0,\quad\sum_{k=1}^T a_{T,k}=1.
+h_T(\lambda)=\sum_{k=m_T}^T a_{T,k}\lambda^k,\quad a_{T,k}\geq0,\quad\sum_{k=m_T}^T a_{T,k}=1.
 \label{eq:convex-poly}
 \end{equation}
 \end{proposition}
@@ -154,13 +154,13 @@ The polynomial order can grow with propagation depth, while the number of shared
 \label{prop:comparison}
 For $0<\lambda<1$ and $T\geq1$,
 \begin{equation}
-\lambda^T\leq h_T(\lambda)\leq\lambda.
+\lambda^T\leq h_T(\lambda)\leq\lambda^{m_T}.
 \end{equation}
 If $c_0+c_1>0$, the lower inequality is strict for every $T\geq2$.
 \end{proposition}
-The comparison follows from the convex polynomial representation. It concerns the positive spectrum: different powers of negative eigenvalues may cancel. Modal response alone does not establish predictive utility, which also depends on the initial spectral projections and their relationship to labels.
+The lower and upper bounds are attained by $c_2=1$ and $c_0=1$, respectively. For negative eigenvalues, odd and even powers may cancel. Predictive utility also depends on the input projections and their relationship to labels.
 
-For a fixed $\lambda$, the characteristic polynomial of \cref{eq:modal} is
+Whereas $h_T$ describes a fixed depth, the characteristic polynomial of \cref{eq:modal} describes evolution at fixed $\lambda$:
 \begin{equation}
 p_\lambda(r)=r^3-\lambda(c_2r^2+c_1r+c_0).
 \label{eq:characteristic}
@@ -173,7 +173,7 @@ Write its roots as $r_j(\lambda)$, $j=1,2,3$, counted with multiplicity, and $\r
 \label{prop:principal}
 Under \cref{eq:simplex} and identical initialization, $q_\ell(1)=1$ and $\Pi_1G^{(\ell)}=\Pi_1Z$ for every $\ell\geq0$.
 \end{proposition}
-In particular, $p_1(1)=0$ and $p'_1(1)=1+c_1+2c_0>0$. The principal mode has a simple unit root, so strict Schur stability is neither required nor asserted at $\lambda=1$.
+In particular, $p_1(1)=0$ and $p'_1(1)=1+c_1+2c_0>0$. Other unit-modulus roots can occur (e.g., $c_0=1$). Identical initialization selects the constant solution at $\lambda=1$.
 
 \begin{proposition}[Uniform finite-depth bound]
 \label{prop:bound}
@@ -185,10 +185,12 @@ For every $|\lambda|<1$, all roots of $p_\lambda$ lie in the open unit disk. Mor
 \end{proposition}
 \begin{corollary}[Propagation limit]
 \label{cor:limit}
-Under the graph assumptions in \cref{eq:operator}, the recurrence satisfies
+Let $\delta=\max(\{|\lambda_i|:\lambda_i\ne1\}\cup\{0\})<1$. For $T\ge1$,
 \begin{equation}
-\lim_{\ell\to\infty}G^{(\ell)}=\Pi_1 Z.
+\|(I-\Pi_1)G^{(T+2)}\|_F
+\le \delta^{m_T}\|(I-\Pi_1)Z\|_F.
 \end{equation}
+Hence $G^{(\ell)}\to\Pi_1 Z$ as $\ell\to\infty$.
 \end{corollary}
 Consequently, EigenRec is designed to shape finite-depth behavior rather than eliminate the infinite-depth collapse of the homogeneous linear propagation module.
 
@@ -201,7 +203,13 @@ We consider two prescribed non-principal spectral intervals,
 \mathcal I_{\rm high}&=[\lambda_{\rm high},\bar\lambda],
 \end{aligned}
 \end{equation}
-where $0<\lambda_{\rm low}<\lambda_{\rm high}<\bar\lambda<1$. These intervals are design targets, not assumptions about label relevance. We use Rouch\'e's theorem \citep{ahlfors1979complex} to derive sufficient conditions for separation of the corresponding characteristic-root magnitudes.
+where $0<\lambda_{\rm low}<\lambda_{\rm high}<\bar\lambda<1$. These intervals are design targets, not assumptions about label relevance. For $T\ge1$, $\lambda\in\mathcal I_{\rm low}$ and $t\in\mathcal I_{\rm high}$, \cref{eq:convex-poly} already gives
+\begin{equation}
+\frac{|h_T(\lambda)|}{h_T(t)}
+\le \left(\frac{\lambda_{\rm low}}{\lambda_{\rm high}}\right)^{m_T}<1.
+\label{eq:ratio}
+\end{equation}
+This compares gains independently of the input amplitudes. A separate question concerns the dynamics: can we separate \emph{all three} root moduli across the intervals, including roots that may contribute little to the initialized response? We derive sufficient conditions using Rouch\'e's theorem \citep{ahlfors1979complex}.
 
 \begin{proposition}[Low-magnitude interval]
 \label{prop:low}
@@ -241,7 +249,13 @@ Under \cref{eq:simplex}, if $B_\theta<c_0<U_*$ and $r_*<R_\theta(\lambda_{\rm hi
 \end{aligned}
 \end{equation}
 \end{theorem}
-Thus, the two root-modulus ranges are disjoint and the target positive roots remain strictly stable. This is a characteristic-root certificate; it does not claim that every finite-depth response is ordered across the two intervals or that faster low-mode decay is achieved relative to ordinary propagation. In fact, \cref{prop:comparison} gives the opposite relative comparison for positive low modes at equal update counts.
+The certificate also gives absolute bounds on the initialized responses. For $T\ge1$ and the same $\lambda,t$,
+\begin{equation}
+|h_T(\lambda)|\le r_*^T,\qquad
+h_T(t)>R_\theta(t)^{T+2}.
+\label{eq:envelopes}
+\end{equation}
+Since $R_\theta(t)>t$, the target response decays more slowly than $t^T$ asymptotically. The two-step offset reflects initialization. The proof uses positivity as well as root locations (see \cref{app:envelopes}). This persistence has a trade-off. For $0<\lambda<t$, the ratio $h_T(\lambda)/h_T(t)$ is at least $(\lambda/t)^T$ (see \cref{app:spectral}). Thus the filter retains positive target modes without improving relative suppression of smaller positive modes over ordinary propagation.
 
 \subsection{Constructive Feasible Coefficient Region}
 \label{sec:feasible}
@@ -284,16 +298,16 @@ We use a fixed recurrence configuration in the primary model. Let $\varepsilon_{
 \varepsilon=u\varepsilon_{\max},\quad\eta=v,
 \quad u,v\in\{1/4,1/2,3/4\}.
 \end{equation}
-Every candidate therefore lies strictly inside the constructed sufficient region. With a prespecified development dataset set $\mathcal D_{\rm dev}$, propagation-depth set $\mathcal T_{\rm dev}$, and seed set $\mathcal S_{\rm dev}$, define the selection score
+Let $\mathcal C$ be the resulting set of triples. Each satisfies \cref{thm:separation}. For prespecified development datasets $\mathcal D_{\rm dev}$, depths $\mathcal T_{\rm dev}$, and matched split and training seed pairs $\mathcal S_{\rm dev}$, define
 \begin{equation}
 S(\mathbf c)=\frac{\sum_{D,T,s}a_{\rm val}(D,T,s;\mathbf c)}
 {|\mathcal D_{\rm dev}|\,|\mathcal T_{\rm dev}|\,|\mathcal S_{\rm dev}|},
 \label{eq:score}
 \end{equation}
-where the sum runs over the Cartesian product of the three sets. Candidates are independently trained under a matched protocol and compared using their best validation accuracies. The selected $\mathbf c^*=\arg\max S(\mathbf c)$ is fixed across evaluation datasets, splits, and propagation depths, with a prespecified order used to break ties. No evaluation test labels are used for coefficient selection.
+where the sum runs over the Cartesian product and $a_{\rm val}$ is the best validation accuracy of an independent run with dataset $D$, depth $T$, seed pair $s$, and coefficients $\mathbf c$. We fix $\mathbf c^*\in\arg\max_{\mathbf c\in\mathcal C} S(\mathbf c)$ across evaluation datasets, splits, and depths, breaking ties in a prespecified order. Selection uses no evaluation test labels.
 
 For any fixed coefficient vector, the encoder and classifier are jointly optimized using mean cross-entropy on the labeled training nodes $\mathcal V_L$:
 \begin{equation}
 \mathcal L_{\rm cls}=-\frac{1}{|\mathcal V_L|}\sum_{i\in\mathcal V_L}\sum_{k=1}^C Y_{ik}\log\widehat Y_{ik}.
 \end{equation}
-Only $(\vartheta,W_o,b_o)$ are updated; the propagation operator and selected coefficients remain fixed. The implementation uses a rolling window of three states, as detailed in \cref{app:algorithm}. For $M=\operatorname{nnz}(\widehat A)$, each recurrent update costs $O(Nd+Md)$ time, and propagation over $T$ updates costs $O(T(N+M)d)$. Forward inference needs $O(Nd)$ rolling-state memory in addition to graph and model storage; standard reverse-mode training can require $O(TNd)$ saved activations. The number of recurrence coefficients does not grow with $T$.
+Only $(\vartheta,W_o,b_o)$ are updated; the propagation operator and selected coefficients remain fixed. The implementation uses a rolling window of three states, as verified in \cref{app:construction}. For $M=\operatorname{nnz}(\widehat A)$, each recurrent update costs $O(Nd+Md)$ time, and propagation over $T$ updates costs $O(T(N+M)d)$. Forward inference needs $O(Nd)$ rolling-state memory in addition to graph and model storage; standard reverse-mode training can require $O(TNd)$ saved activations. The number of recurrence coefficients does not grow with $T$.

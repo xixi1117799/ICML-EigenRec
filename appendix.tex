@@ -1,130 +1,205 @@
-\section{Proofs of Finite-Depth Spectral Properties}
+\section{From graph propagation to finite-depth gains}
 \label{app:spectral}
-\paragraph{Proof of \cref{prop:representation}.}
-The three initial states equal $Z=q_j(\widehat A)Z$ for $j=0,1,2$. Substituting these identities into \cref{eq:recurrence} inductively yields $G^{(\ell)}=q_\ell(\widehat A)Z$. By spectral decomposition, $G^{(\ell)}=\sum_i q_\ell(\lambda_i)u_i z_i$.
-The response after $T$ actual updates is $h_T=q_{T+2}$. For bookkeeping, set $h_{-2}=h_{-1}=h_0=1$. Its recurrence is $h_T=\lambda(c_2h_{T-1}+c_1h_{T-2}+c_0h_{T-3})$. Inductively, the polynomials have nonnegative coefficients, coefficient sum one, degree at most $T$ for $T\geq1$, and zero constant term because of the exterior factor $\lambda$. This proves \cref{eq:convex-poly}.
+We count applications of $\widehat A$ by $T$ and index stored states by $\ell$. The distinction matters because the first three states are identical. All comparisons use the same input $Z$ and take place before the classifier.
 
-\paragraph{Proof of \cref{prop:comparison}.}
-Since $\lambda^T\leq\lambda^k\leq\lambda$ for $1\leq k\leq T$ and $0<\lambda<1$, the result follows from \cref{eq:convex-poly}. For $T\geq2$, if $c_0+c_1>0$, at least one term $\lambda h_{T-2}$ or $\lambda h_{T-3}$ has positive weight and degree strictly below $T$ (using degree zero for the initial states). Its coefficients sum to one. Nonnegativity precludes cancellation, so some weight lies on a power strictly below $T$, proving the strict inequality.
+\subsection{Graph spectrum, truncation, and the baseline}
+\label{app:graph}
+\paragraph{Why the spectral endpoints differ.}
+Write $d_i=\widetilde D_{ii}\ge1$. For $x\in\mathbb R^N$ set $y_i=x_i/\sqrt{d_i}$. Symmetry and $\sum_j\widetilde A_{ij}=d_i$ give
+\[
+ x^\top(I\mp\widehat A)x
+ =\sum_i d_i y_i^2\mp\sum_{i,j}\widetilde A_{ij}y_i y_j
+ =\tfrac12\sum_{i,j}\widetilde A_{ij}(y_i\mp y_j)^2.
+\]
+Both forms are nonnegative. With the plus sign the diagonal terms alone contribute $2\sum_i\widetilde A_{ii}y_i^2>0$ for $x\ne0$, excluding $-1$. With the minus sign equality requires and suffices that $y$ be constant on each connected component. Thus the vectors $\widetilde D^{1/2}\mathbf1_C$, one for each component $C$, form an orthogonal basis of the eigenspace at $1$, including singleton components. In particular, $\|\widehat A\|_2=1$.
 
-\section{Proofs of Principal-Mode Preservation and Stability}
+\paragraph{What the heuristic operator changes.}
+Orthogonal conjugation preserves rank. In \cref{eq:truncate}, at most $N-\lfloor\beta N\rfloor$ diagonal entries survive. For each surviving eigenvalue, the sign is unchanged and
+\[
+ |\lambda_i^{(\beta,\gamma)}|=\gamma+(1-\gamma)|\lambda_i|,
+ \qquad 1-|\lambda_i^{(\beta,\gamma)}|=(1-\gamma)(1-|\lambda_i|).
+\]
+Hence the gain magnitude of a positive integer power cannot decrease on a retained mode. This statement concerns individual powers. A weighted sum of powers may involve cancellation, and a nonzero constant term acts even on a zero eigenvalue. The accuracy comparisons in \cref{sec:heuristic} are empirical.
+
+\paragraph{Projection and energy.}
+For $H=\sum_i u_i w_i$ with row vectors $w_i$, orthogonality gives
+\[
+ \|H\|_F^2=\sum_i\|w_i\|_2^2,\qquad
+ \operatorname{tr}(H^\top(I-\widehat A)H)=\sum_i(1-\lambda_i)\|w_i\|_2^2.
+\]
+In \cref{eq:baseline}, $w_i=\lambda_i^T z_i$. The terms with $\lambda_i=1$ have zero energy and remain unchanged. Every other energy term is multiplied by $|\lambda_i|^2<1$ at each update. The finite sum therefore tends to zero, while the states converge to $\Pi_1 Z$.
+
+\subsection{Polynomial support and sharp comparison}
+\begin{proof}[Proof of \cref{prop:representation}]
+For $\ell=0,1,2$, $q_\ell(\widehat A)=I$. If the claimed identity holds for three successive states, substitution in \cref{eq:recurrence} yields
+\[
+ G^{(\ell+3)}
+ =\widehat A\sum_{j=0}^2c_j q_{\ell+j}(\widehat A)Z
+ =q_{\ell+3}(\widehat A)Z.
+\]
+Induction and orthogonal diagonalization give $G^{(\ell)}=\sum_i q_\ell(\lambda_i)u_i z_i$. In particular, $u_i^\top G^{(T+2)}=h_T(\lambda_i)z_i$. To track degrees, write $h_{-2}=h_{-1}=h_0=1$ and $(b_1,b_2,b_3)=(c_2,c_1,c_0)$. For $T\ge1$,
+\begin{equation}
+ h_T(x)=x\sum_{s=1}^{3} b_s h_{T-s}(x).
+ \label{eq:lag}
+\end{equation}
+Expanding recursively, choose a lag $s_j\in\{1,2,3\}$ at each step and stop at the first $k$ with $\sum_{j=1}^k s_j\ge T$. The remaining index belongs to $\{-2,-1,0\}$, so this term contributes $x^k\prod_{j=1}^k b_{s_j}$. Because $T\le3k$ and the first $k-1$ lags sum to less than $T$, we have $\lceil T/3\rceil\le k\le T$. Summing the nonnegative weights of paths of length $k$ defines $a_{T,k}$. At $x=1$, each expansion distributes its weight among children with total weight unchanged, proving $\sum_k a_{T,k}=1$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:comparison}]
+For $0<x<1$ and $m_T\le k\le T$, $x^T\le x^k\le x^{m_T}$. Average these inequalities with the weights in \cref{eq:convex-poly}. If $T\ge2$, a path starting with lag two or three uses at most $1+\max\{T-2,0\}=T-1$ steps. Such paths have total weight $c_1+c_0$. When this is positive, their gains strictly exceed $x^T$, making the average strictly larger as well. Lag one alone yields $x^T$, while lag three alone yields $x^{m_T}$. At $T=1$ both bounds equal $x$.
+\end{proof}
+
+\paragraph{Proof of \cref{eq:ratio}.}
+Set $q=\lambda_{\rm low}/\lambda_{\rm high}<1$. Since $t>0$, $h_T(t)>0$. For every contributing degree, $|\lambda|^k\le q^k t^k\le q^{m_T}t^k$, so
+\[
+ |h_T(\lambda)|\le \sum_k a_{T,k}|\lambda|^k\le q^{m_T}\sum_k a_{T,k}t^k=q^{m_T}h_T(t).
+\]
+For $0<\lambda<t$, the ratios admit a complementary lower bound. With weights $\omega_k=a_{T,k}t^k/h_T(t)$ summing to one,
+\[
+ (\lambda/t)^T\le \frac{h_T(\lambda)}{h_T(t)}
+ =\sum_k\omega_k(\lambda/t)^k\le(\lambda/t)^{m_T}.
+\]
+Thus ordinary propagation gives the smallest low-to-high gain ratio on positive pairs in this family. Retaining more of the target mode can also retain more of the low mode relative to it. The lower bound fails for negative modes even in magnitude: $c_2=2/3$ and $c_0+c_1=1/3$ give $h_2(-1/2)=0$ despite an ordinary gain of $1/4$.
+
+\section{Preservation, boundedness, and convergence}
 \label{app:stability}
-\paragraph{Proof of \cref{prop:principal}.}
-At $\lambda=1$, each initial response equals one. The shared recurrence and coefficient sum give $q_{\ell+3}(1)=c_2+c_1+c_0=1$ whenever the three preceding values equal one. Induction and the spectral representation imply $\Pi_1G^{(\ell)}=\Pi_1Z$.
-
-\paragraph{Proof of \cref{prop:bound}.}
-The first three states have Frobenius norm $\|Z\|_F$. If the three preceding states satisfy the same upper bound, then
+\begin{proof}[Proof of \cref{prop:principal}]
+The three initial values of $q_\ell(1)$ equal one. Whenever three consecutive responses equal one, their weighted sum is $\sum_jc_j=1$. Thus $q_\ell(1)=1$ by induction. Multiplying the spectral expansion by $\Pi_1$ keeps precisely these terms, so $\Pi_1G^{(\ell)}=\Pi_1Z$ even on disconnected graphs. Also
 \[
-\|G^{(\ell+3)}\|_F
-\leq\|\widehat A\|_2\sum_{j=0}^{2}c_j\|G^{(\ell+j)}\|_F
-\leq\|Z\|_F.
+ p_1(1)=1-\sum_jc_j=0,\qquad p'_1(1)=3-2c_2-c_1=1+c_1+2c_0>0.
 \]
-Induction establishes the depth-independent bound.
+This proves simplicity at $r=1$. For $c_0=1$, $p_1(r)=r^3-1$ has two further unit-modulus roots. The induction explains why they do not produce oscillations with the stated initialization.
+\end{proof}
 
-\paragraph{Proof of \cref{prop:schur}.}
-For any root $r$, the characteristic equation implies
+\begin{proof}[Proof of \cref{prop:bound}]
+Put $M_\ell=\max_{0\le j\le2}\|G^{(\ell+j)}\|_F$. The operator norm bound applies column by column. The triangle inequality and nonnegative weights give
 \[
-|r|^3\leq|\lambda|(c_2|r|^2+c_1|r|+c_0).
+ \|G^{(\ell+3)}\|_F
+ \le\|\widehat A\|_2\Big\|\sum_{j=0}^2c_jG^{(\ell+j)}\Big\|_F
+ \le\sum_{j=0}^2c_j\|G^{(\ell+j)}\|_F\le M_\ell .
 \]
-If $|r|\geq1$, nonnegativity and normalization imply that the right-hand side is at most $|\lambda||r|^2$. Hence $|r|\leq|\lambda|<1$, a contradiction. With $|r|<1$, the right-hand side is at most $|\lambda|$, yielding $|r|\leq|\lambda|^{1/3}$. For $\lambda=0$, the polynomial is $r^3$. This proof does not require distinct roots.
+The other two states of the next window already have norm at most $M_\ell$. Thus $M_{\ell+1}\le M_\ell\le M_0=\|Z\|_F$. This proves a bound on every state without assuming that successive state norms decrease.
+\end{proof}
 
-\paragraph{Proof of \cref{cor:limit}.}
-The row-stochastic matrix $\widetilde D^{-1}\widetilde A$ is similar to $\widehat A$. Within each connected component it is irreducible with strictly positive diagonal, hence aperiodic; all eigenvalues other than $1$ have modulus less than one. For any such non-principal eigenvalue the companion matrix of the scalar recurrence has spectral radius strictly less than one. Powers of this matrix tend to zero, including in the presence of repeated characteristic roots. Therefore $q_\ell(\lambda_i)\to0$ for each non-principal eigenvalue. The principal response remains one, giving the stated limit by the finite spectral expansion.
+\begin{proof}[Proof of \cref{prop:schur}]
+The vector $v_\ell=(q_{\ell+2},q_{\ell+1},q_\ell)^\top$ evaluated at $\lambda$ satisfies
+\[
+ v_{\ell+1}=C_\lambda v_\ell,\qquad
+ C_\lambda=\begin{pmatrix}\lambda c_2&\lambda c_1&\lambda c_0\\1&0&0\\0&1&0\end{pmatrix},
+ \qquad \det(rI-C_\lambda)=r^3-\lambda c_2r^2-\lambda c_1r-\lambda c_0.
+\]
+For $\lambda=0$ all roots are zero. Otherwise, any complex root satisfies
+$|r|^3\le|\lambda|(c_2|r|^2+c_1|r|+c_0)$.
+If $|r|\ge1$, the parenthesis is at most $|r|^2$. Dividing gives $|r|\le|\lambda|<1$, a contradiction. Now $|r|<1$ makes the parenthesis at most one. Taking cube roots yields the claim, irrespective of multiplicity.
+\end{proof}
 
-\section{Proofs of Spectral-Interval Root Separation}
+\begin{proof}[Proof of \cref{cor:limit}]
+For each $\lambda_i\ne1$, the polynomial support gives $|h_T(\lambda_i)|\le|\lambda_i|^{m_T}\le\delta^{m_T}$. Orthogonality and preservation yield
+\[
+ \|G^{(T+2)}-\Pi_1Z\|_F^2
+ =\sum_{\lambda_i\ne1}|h_T(\lambda_i)|^2\|z_i\|_2^2
+ \le\delta^{2m_T}\|(I-\Pi_1)Z\|_F^2 .
+\]
+Take square roots. The graph is finite and \cref{app:graph} excludes $-1$, so $\delta<1$. The right side vanishes as $T$ grows and is identically zero if there are no non-principal modes. This direct rate for identical initialization avoids any distinct-root assumption.
+\end{proof}
+
+\section{Root separation and its effect on the response}
 \label{app:separation}
-\paragraph{Proof of \cref{prop:low}.}
-On $|r|=r_*$ and for $\lambda\in\mathcal I_{\rm low}$,
-\[
-|\lambda(c_2r^2+c_1r+c_0)|
-\leq\lambda_{\rm low}(c_2r_*^2+c_1r_*+c_0)<r_*^3=|r^3|.
-\]
-By Rouch\'e's theorem, $p_\lambda$ and $r^3$ have the same number of zeros inside this circle, counted with multiplicity. All three roots of $p_\lambda$ are therefore strictly inside.
+We apply Rouch\'e's theorem to polynomials on circles centered at zero. If $|g|<|f|$ on the circle, $f+g$ and $f$ have the same number of interior zeros counted with multiplicity. The inequality also excludes boundary zeros because $|f+g|\ge|f|-|g|>0$ there.
 
-\paragraph{Proof of \cref{prop:high}.}
-Write $p_t(r)=-tc_0+(r^3-tc_2r^2-tc_1r)$. On $|r|=R_\theta(t)$, \cref{eq:high-threshold} gives
+\begin{proof}[Proof of \cref{prop:low}]
+Take $f(r)=r^3$ and $g(r)=-\lambda(c_2r^2+c_1r+c_0)$. On $|r|=r_*$,
 \[
-|r^3-tc_2r^2-tc_1r|
-\leq R_\theta(t)^3+tc_2R_\theta(t)^2+tc_1R_\theta(t)<tc_0.
+ |g(r)|\le|\lambda|(c_2r_*^2+c_1r_*+c_0)
+ \le\lambda_{\rm low}(c_2r_*^2+c_1r_*+c_0)<r_*^3=|f(r)|.
 \]
-Rouch\'e's theorem implies that $p_t$ and the nonzero constant $-tc_0$ have no zeros inside the circle. The strict inequality rules out zeros on the boundary. The upper bound $|r_j(t)|<1$ follows from \cref{prop:schur}.
+As $f$ has a triple zero at the origin, $p_\lambda$ has three interior roots. This accounts for the entire cubic, for either sign of $\lambda$ and also at zero.
+\end{proof}
 
-\paragraph{Endpoint reduction and proof of \cref{thm:separation}.}
-Let $a=1-\theta>0$, $b=\theta>0$. Then
+\begin{proof}[Proof of \cref{prop:high}]
+Set $R=R_\theta(t)$. Here $R-t=(1-\theta)(1-t)>0$ and $1-R=\theta(1-t)>0$. Multiplication of \cref{eq:high-threshold} by $t>0$ gives $tc_0>R^3+tc_2R^2+tc_1R>0$. This time choose the constant $f(r)=-tc_0$. On $|r|=R$,
 \[
-\frac{(a+bt)^3}{t}=\frac{a^3}{t}+3a^2b+3ab^2t+b^3t^2.
+ |p_t(r)-f(r)|=|r^3-tc_2r^2-tc_1r|
+ \le R^3+tc_2R^2+tc_1R<tc_0=|f(r)|.
 \]
-Its second derivative is $2a^3/t^3+2b^3>0$. Adding $c_2(a+bt)^2+c_1(a+bt)$ preserves strict convexity because the coefficients are nonnegative. Thus the maximum of $F_\theta$ over the closed interval is attained at an endpoint. By $B_\theta<c_0$, \cref{prop:high} applies to all $t\in\mathcal I_{\rm high}$. By $c_0<U_*$, \cref{prop:low} applies to all $\lambda\in\mathcal I_{\rm low}$. The reference radius is increasing in $t$. Together with $r_*<R_\theta(\lambda_{\rm high})$, these yield the complete strict separation.
+The nonzero constant has no zeros, so the closed disk contains no root of $p_t$. Since $t<1$, \cref{prop:schur} supplies the strict outer bound.
+\end{proof}
 
-\section{Proof of the Constructive Feasible Region}
+\begin{proof}[Proof of \cref{thm:separation}]
+Write $a=1-\theta$ and $b=\theta$. On $t>0$,
+\[
+ F_\theta(t)=a^3/t+3a^2b+3ab^2t+b^3t^2+c_2(a+bt)^2+c_1(a+bt),
+ \qquad F_\theta''(t)=2a^3/t^3+2b^3+2c_2 b^2>0.
+\]
+For $t=(1-\alpha)\lambda_{\rm high}+\alpha\bar\lambda$, $0\le\alpha\le1$, convexity gives
+\[
+ F_\theta(t)\le(1-\alpha)F_\theta(\lambda_{\rm high})+\alpha F_\theta(\bar\lambda)
+ \le B_\theta<c_0 .
+\]
+This verifies the high-interval test simultaneously for all $t$. On the low side, rearranging $c_0<U_*$ and multiplying by $\lambda_{\rm low}>0$ gives exactly the hypothesis of \cref{prop:low}. Finally, $R_\theta$ has slope $\theta>0$, so for every pair of roots,
+\[
+ |r_j(\lambda)|<r_*<R_\theta(\lambda_{\rm high})\le R_\theta(t)<|r_k(t)|<1.
+\]
+The argument does not require an ordering of roots within a mode or a continuous choice of their labels.
+\end{proof}
+
+\subsection{From the positive root to finite-depth bounds}
+\label{app:envelopes}
+\paragraph{Identifying the decay rate.}
+For $0<t<1$ define $\phi_t(x)=t(c_2/x+c_1/x^2+c_0/x^3)$ on $x>0$. At least one coefficient is positive. Thus $\phi_t$ decreases strictly from infinity to zero, with $\phi_t(1)=t<1$. Its unique crossing $\phi_t(s)=1$ satisfies $0<s<1$ and $p_t(s)=0$. For any nonzero root $r$, the triangle inequality gives $1\le\phi_t(|r|)$, hence $|r|\le s$. Zero roots obey the same bound. Consequently $s=\rho_t$, even if several roots have this modulus.
+
+\paragraph{Proof of \cref{eq:envelopes}.}
+For positive $t$, divide \cref{eq:lag} by $s^T$ and put $w_j=h_j(t)/s^j$. Then
+\[
+ w_T=\sum_{k=1}^3 \frac{tb_k}{s^k}w_{T-k},\qquad
+ \sum_{k=1}^3\frac{tb_k}{s^k}=\phi_t(s)=1.
+\]
+The initial values are $s^2,s,1$. Each new value is a convex combination, hence $s^2\le w_T\le1$ for every $T\ge1$. It follows that
+\[
+ \rho_t^{T+2}\le h_T(t)\le\rho_t^T,\qquad
+ \lim_{T\to\infty}h_T(t)^{1/T}=\rho_t .
+\]
+Under \cref{thm:separation}, $\rho_t>R_\theta(t)$ throughout the target interval. For $0<|\lambda|\le\lambda_{\rm low}$ apply the same argument to the positive number $|\lambda|$, which also lies in the low interval. Nonnegative polynomial coefficients give
+\[
+ |h_T(\lambda)|\le h_T(|\lambda|)\le\rho_{|\lambda|}^T<r_*^T .
+\]
+At $\lambda=0$, $h_T(0)=0$ for every $T\ge1$. This proves both bounds without attributing a nonzero amplitude to every characteristic root. The argument also shows that a lower bound on the positive root alone suffices for the positive response estimate.
+
+\section{Construction of admissible coefficients}
 \label{app:construction}
-\paragraph{Proof of \cref{thm:construction}.}
-Set $x=\lambda_{\rm high}^{1/3}\in(0,1)$. The interval for $r_*$ is nonempty since $\lambda_{\rm low}<\lambda_{\rm high}$. The lower bound on $\theta$ equals $(1-x)/(1-\lambda_{\rm high})$. Since $r_*<x$ and this lower bound is less than one, both candidates for the upper bound in \cref{eq:theta} strictly exceed the lower bound. Thus the interval for $\theta$ is nonempty. The upper bound entails $r_*<R_\theta(\lambda_{\rm high})$.
-
-For every $t\in\mathcal I_{\rm high}$,
+\begin{proof}[Proof of \cref{thm:construction}]
+\textit{Step 1: choose the two radii in order.}
+Strict monotonicity of the cube root makes the interval for $r_*$ nonempty. Put $x=\lambda_{\rm high}^{1/3}$. Then $0<r_*<x<1$ and
 \[
-\theta>\frac{1}{1+t^{1/3}+t^{2/3}}
-=\frac{1-t^{1/3}}{1-t},
+ 0<\frac{1}{1+x+x^2}=\frac{1-x}{1-\lambda_{\rm high}}
+ <\frac{1-r_*}{1-\lambda_{\rm high}} .
 \]
-because the displayed fraction decreases with $t$. Rearranging gives $R_\theta(t)<t^{1/3}$. The endpoint reduction applied to $R_\theta(t)^3/t$ therefore gives $A_\theta<1$.
+The left fraction is also strictly below one. Thus the minimum in \cref{eq:theta} exceeds the lower endpoint. Any admissible $\theta$ satisfies $\theta(1-\lambda_{\rm high})<1-r_*$, which is equivalent to $R_\theta(\lambda_{\rm high})>r_*$.
 
-The construction has positive coefficients and coefficient sum one. For all $t\in\mathcal I_{\rm high}$, since $R_\theta(t)<1$,
+\textit{Step 2: obtain a positive margin on the whole target interval.}
+For $t\in[\lambda_{\rm high},\bar\lambda]$,
 \[
-F_\theta(t)\leq A_\theta+c_1+c_2=A_\theta+\varepsilon<1-\varepsilon=c_0.
+ \frac{1-t^{1/3}}{1-t}=\frac1{1+t^{1/3}+t^{2/3}}
+ \le\frac1{1+x+x^2}<\theta.
 \]
-Hence $B_\theta<c_0$. For the low interval, the normalized coefficients and $r_*<1$ imply
+Since $1-t>0$, $R_\theta(t)=1-\theta(1-t)<t^{1/3}$. Hence both endpoint values defining $A_\theta$ lie strictly between zero and one. The convexity calculation above with $c_1=c_2=0$ gives $R_\theta(t)^3/t\le A_\theta$ throughout the interval.
+
+\textit{Step 3: allocate the margin.}
+The interval $0<\varepsilon<(1-A_\theta)/2$ is nonempty and contained in $(0,1/2)$. With $0<\eta<1$, all entries in \cref{eq:parameter} are positive and sum to one. Since $0<R_\theta(t)<1$,
 \[
-\lambda_{\rm low}(c_2r_*^2+c_1r_*+c_0)
-\leq\lambda_{\rm low}<r_*^3.
+ B_\theta\le A_\theta+c_1+c_2=A_\theta+\varepsilon
+ <1-\varepsilon=c_0 .
 \]
-This is precisely $c_0<U_*$. All conditions in \cref{thm:separation} hold, completing the constructive proof.
+The factor two in the restriction on $\varepsilon$ accounts for both the decrease in $c_0$ and the possible increase in the threshold. For the low interval,
+\[
+ \lambda_{\rm low}(c_2r_*^2+c_1r_*+c_0)
+ \le\lambda_{\rm low}(c_2+c_1+c_0)=\lambda_{\rm low}<r_*^3 .
+\]
+This is equivalent to $c_0<U_*$. Together with Step 1, these inequalities verify every hypothesis of \cref{thm:separation}.
+\end{proof}
 
-\section{Coefficient Selection and Training Algorithms}
-\label{app:algorithm}
-The following algorithms use the actual operator application count $T$, a fixed graph operator, saved train/validation splits, matched seeds and a common training protocol $\mathcal H$. The selected weights remain fixed during evaluation.
+\paragraph{Selection preserves feasibility.}
+Each grid value $u$ lies in $(0,1)$, so $0<u\varepsilon_{\max}<\varepsilon_{\max}$. Each $v$ also lies in $(0,1)$. The nine triples are distinct since $\varepsilon=1-c_0$ and $\eta=c_1/\varepsilon$ recover both parameters. For nonempty finite development sets the score is an arithmetic mean over the specified runs. Maximizing it over this finite grid, including any tie break within the grid, returns a certified triple. Feasibility alone gives no guarantee about accuracy.
 
-\begin{algorithm}[h]
-\caption{Select a global certified recurrence configuration}
-\label{alg:select}
-\begin{algorithmic}[1]
-\REQUIRE Admissible intervals and radii, $\mathcal D_{\rm dev}$, $\mathcal T_{\rm dev}$, $\mathcal S_{\rm dev}$, splits and protocol $\mathcal H$
-\STATE Compute $A_\theta$ using \cref{eq:atheta}; set $\varepsilon_{\max}=(1-A_\theta)/2$
-\FOR{each $(u,v)\in\{1/4,1/2,3/4\}^2$}
-\STATE Construct $\mathbf c$ via \cref{eq:parameter} with $\varepsilon=u\varepsilon_{\max}$ and $\eta=v$
-\FOR{each $(D,T,s)\in\mathcal D_{\rm dev}\times\mathcal T_{\rm dev}\times\mathcal S_{\rm dev}$}
-\STATE Run Algorithm~\ref{alg:train} from scratch with the matched split, $T$, seed $s$, fixed $\mathbf c$, and $\mathcal H$
-\STATE Record its best validation accuracy
-\ENDFOR
-\STATE Compute $S(\mathbf c)$ using \cref{eq:score}
-\ENDFOR
-\STATE Return $\mathbf c^*$ maximizing $S$, resolving ties in the prespecified candidate order
-\end{algorithmic}
-\end{algorithm}
-
-\begin{algorithm}[h]
-\caption{Train EigenRec with fixed coefficients}
-\label{alg:train}
-\begin{algorithmic}[1]
-\REQUIRE Graph, features, labeled training nodes, validation split, fixed $\mathbf c$, update count $T$, seed, protocol $\mathcal H$
-\STATE Construct $\widehat A$; initialize encoder and classifier parameters using the seed
-\STATE Set best validation accuracy to $-\infty$; initialize patience counter to zero
-\FOR{each training epoch, up to the specified epoch limit}
-\STATE Enter training mode; compute $Z=f_\vartheta(X)$; set $B_0=B_1=B_2=Z$
-\FOR{$t=1,\ldots,T$}
-\STATE $B_{\rm new}\gets\widehat A(c_2B_2+c_1B_1+c_0B_0)$
-\STATE $(B_0,B_1,B_2)\gets(B_1,B_2,B_{\rm new})$ simultaneously
-\ENDFOR
-\STATE Compute classifier predictions from $B_2$ and training cross-entropy
-\STATE Backpropagate and update encoder and classifier parameters only
-\STATE Enter evaluation mode; recompute predictions without dropout or gradient tracking and calculate validation accuracy
-\IF{validation accuracy strictly improves}
-\STATE Save checkpoint and reset patience counter
-\ELSE
-\STATE Increment patience counter; break if the patience limit is reached
-\ENDIF
-\ENDFOR
-\STATE Return best checkpoint and its validation accuracy
-\end{algorithmic}
-\end{algorithm}
-
-The training routine does not evaluate test labels or optimize the recurrence coefficients. At evaluation time, the selected checkpoint is used with the same fixed propagation configuration. Development-trained encoder and classifier weights are not transferred to the final benchmark runs.
+\paragraph{Rolling window and propagation cost.}
+Initially $(B_0,B_1,B_2)=(G^{(0)},G^{(1)},G^{(2)})$. If the buffer after $k$ updates contains $(G^{(k)},G^{(k+1)},G^{(k+2)})$, the update in \cref{eq:recurrence} computes $G^{(k+3)}$. The simultaneous assignment $(B_0,B_1,B_2)\gets(B_1,B_2,G^{(k+3)})$ restores the invariant with $k+1$, so the final $B_2$ equals $G^{(T+2)}$. Forming the mixture costs $O(Nd)$, and applying the sparse matrix to $d$ columns costs $O(Md)$ for $M$ nonzeros. Multiplying by $T$ gives $O(T(N+M)d)$ time. The buffer and temporary output take $O(Nd)$ space, while saving a constant number of such arrays per step for backpropagation takes $O(TNd)$ space. These counts exclude the encoder, classifier, and graph storage.
