@@ -66,12 +66,41 @@ We report test node classification accuracy (in percent), defined as the number 
 
 \subsection{Propagation Depth and Spectral Analysis}
 \label{sec:depth-spectral}
-% TODO: controlled experiments at matched graph-operator application counts;
-% plot h_T(lambda) against lambda^T, mark target spectral intervals,
-% and compare propagation starting from identical Z to isolate the filter.
-% Report classification and representation diagnostics at increasing depths
-% (e.g., PairSim, effective rank, normalized Dirichlet energy).
-% Distinguish characteristic-root separation from finite-depth response.
+\paragraph{Experimental setup.}
+The bounds in \cref{sec:intervals} describe individual spectral modes. We ask whether slower decay of positive modes preserves differences between nodes and whether such differences coincide with higher test accuracy. We plan two complementary experiments on Cora, CiteSeer, Chameleon, and Squirrel. In both experiments, $T\in\{1,2,4,8,16,32,64\}$ counts applications of $\widehat A$. We use the same EigenRec coefficients $\mathbf c^*$ selected on Amazon Photo. We fix $d=64$, learning rate $0.01$, dropout $0.5$, and weight decay $5\times10^{-4}$ throughout the sweep. For each graph and depth, we match runs across methods using the ten splits and corresponding seeds in \cref{sec:node-benchmark} and summarize each empirical metric by its mean and sample standard deviation across splits.
+
+\paragraph{Finite-depth spectral response.}
+For each $T$, we will compute $h_T(\lambda)=q_{T+2}(\lambda)$ using \cref{eq:modal} on 2,001 equally spaced points in $[-1,1]$ and at the endpoints of both target intervals. We compare signed responses with $\lambda^T$ at equal depth and with $\lambda^{m_T}$ at the minimum degree $m_T=\lceil T/3\rceil$ allowed by \cref{prop:representation}. Retaining the sign reveals reversals on negative modes. We will check $|h_T(\lambda)|$ on $\mathcal I_{\rm low}$ and $h_T(t)$ on $\mathcal I_{\rm high}$ against \cref{eq:envelopes}. Separately, we will plot the three root moduli of \cref{eq:characteristic} as functions of the graph eigenvalue, marking $r_*$ on the low interval and $R_\theta(t)$ on the positive target interval. For fixed coefficients these roots are independent of $T$.
+
+\paragraph{Controlled propagation.}
+To isolate propagation, we will train one encoder and linear head per split without graph propagation ($T=0$), following the optimization and stopping rules in \cref{sec:node-benchmark}. At the best validation checkpoint, we disable dropout and freeze the encoder output $Z$. The three propagation rules start from this same $Z$ and produce $\widehat A^T Z$, $G^{(T+2)}$ from \cref{eq:recurrence}, and $P_T$ from an APPNP restart control \citep{gasteiger2019appnp} with $P_0=Z$ and $P_{k+1}=0.9\widehat A P_k+0.1Z$. We also extract $\widehat A^{m_T}Z$ from the ordinary trajectory as a shallower reference. This tests whether fewer propagation steps alone can reproduce any differences between EigenRec and ordinary propagation.
+
+For each representation $H$, including $Z$, we normalize the Dirichlet energy of \cref{sec:recurrence} by total signal power to separate graph smoothness from changes in scale \citep[cf.][]{cai2020note}:
+\begin{equation}
+ E_{\rm rel}(H)=\frac{\operatorname{tr}(H^\top(I-\widehat A)H)}
+ {\|H\|_F^2}.
+ \label{eq:relative-energy}
+\end{equation}
+To measure directional alignment beyond adjacent nodes, let $\mathcal P$ contain unordered pairs of distinct nodes in the same connected component whose rows $H_i,H_j$ are both nonzero. We define
+\begin{equation}
+ \operatorname{PairSim}(H)=\frac{1}{|\mathcal P|}
+ \sum_{\{i,j\}\in\mathcal P}
+ \frac{\langle H_i,H_j\rangle}{\|H_i\|_2\|H_j\|_2}.
+ \label{eq:pairsim}
+\end{equation}
+This restriction excludes pairs that cannot exchange information. Lower $E_{\rm rel}$ indicates less variation per unit signal power. Higher PairSim indicates greater directional alignment. Both are invariant to positive rescaling, and neither uses labels.
+
+\paragraph{Depth-dependent classification and representations.}
+To assess predictive performance, we will train a separate model from scratch for each propagation rule and depth, using identical initial weights, encoder and classifier architectures, and the training protocol of \cref{sec:node-benchmark}. The restart weight remains $0.1$. At the checkpoint selected by validation accuracy, we will disable dropout, evaluate test accuracy, and measure effective rank \citep{roy2007effective} before and after propagation. For a full-graph representation $H$ with normalized singular values $p_j=\sigma_j(H)/\sum_k\sigma_k(H)$, we use
+\begin{equation}
+ \operatorname{erank}(H)=
+ \exp\!\left(-\sum_{j:p_j>0}p_j\log p_j\right).
+ \label{eq:effective-rank}
+\end{equation}
+We compare the effective ranks of $Z$ and the propagated representation within each checkpoint because the learned encoder can itself vary with depth. We will flag undefined metrics due to zero denominators and report valid split counts. All prespecified depths will be reported without selection on test accuracy. Higher effective rank indicates a less concentrated singular value distribution, which need not improve classification.
+
+% Protocol only. Insert plots and interpretations after fixing the intervals,
+% radii and coefficients and verifying all paired runs.
 
 \subsection{Ablation Studies}
 \label{sec:ablation}
