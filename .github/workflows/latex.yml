@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: latex-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-paper:
     runs-on: ubuntu-latest
@@ -49,3 +53,36 @@ jobs:
           name: LaTeX-build-log
           path: main.log
           if-no-files-found: ignore
+
+  publish-pdf:
+    needs: build-paper
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v5
+        with:
+          ref: pdf-preview
+          path: preview
+
+      - name: Download compiled PDF
+        uses: actions/download-artifact@v5
+        with:
+          name: ICML-EigenRec-PDF
+          path: compiled
+
+      - name: Publish latest PDF
+        run: |
+          cp compiled/main.pdf preview/main.pdf
+          cd preview
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add main.pdf
+          if ! git diff --cached --quiet; then
+            git commit -m "Update compiled manuscript"
+            git push origin pdf-preview
+          fi
