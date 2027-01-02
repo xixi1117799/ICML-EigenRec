@@ -75,7 +75,7 @@ We will evaluate $h_T(\lambda)=q_{T+2}(\lambda)$ via \cref{eq:modal} on 2,001 eq
 \paragraph{Controlled propagation.}
 For each graph and split, we will train an encoder and linear head without propagation ($T=0$) using the optimization and stopping rules of \cref{sec:node-benchmark}. At the best validation checkpoint, we disable dropout and freeze the encoder output $Z$. From this common input we compute ordinary propagation $\widehat A^T Z$, EigenRec $G^{(T+2)}$, and an APPNP-style restart control \citep{gasteiger2019appnp} with $P_0=Z$ and $P_{k+1}=0.9\widehat A P_k+0.1Z$. The fixed restart weight provides a control for repeated input injection rather than a tuned APPNP benchmark. We run each trajectory once to step 64 and extract $\widehat A^{m_T}Z$ from the ordinary trajectory as a shallower reference. Its classification counterpart appears in \cref{sec:ablation}.
 
-For each representation $H$, including $Z$, we normalize the Dirichlet energy of \cref{sec:recurrence} by total signal power to separate graph smoothness from changes in scale \citep[cf.][]{cai2020note}:
+For each representation $H$, including $Z$, we normalize its Dirichlet energy by total signal power to separate graph smoothness from changes in scale \citep[cf.][]{cai2020note}:
 \begin{equation}
  E_{\rm rel}(H)=\frac{\operatorname{tr}(H^\top(I-\widehat A)H)}
  {\|H\|_F^2}.

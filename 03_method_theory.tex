@@ -102,13 +102,11 @@ Let $Z=f_{\vartheta}(X)\in\mathbb{R}^{N\times d}$ denote the encoded node featur
 H^{(T)}=\widehat A^T Z=\sum_{i=1}^N\lambda_i^T u_i z_i.
 \label{eq:baseline}
 \end{equation}
-Let $\Pi_1=\sum_{i:\lambda_i=1}u_i u_i^\top$ be the orthogonal projector onto the principal eigenspace. Since $|\lambda_i|<1$ for non-principal modes, $H^{(T)}\to\Pi_1Z$. Define $\mathcal E(H)=\operatorname{tr}(H^\top(I-\widehat A)H)$. Then
-\begin{equation}
-\mathcal E(H^{(T)})=\sum_{i=1}^N(1-\lambda_i)|\lambda_i|^{2T}\|z_i\|_2^2.
-\end{equation}
-Thus, ordinary propagation attenuates non-principal variation at a rate fixed by each eigenvalue. The single power $\lambda^T$ arises because every update acts only on the latest state.
+Let $\Pi_1=\sum_{i:\lambda_i=1}u_i u_i^\top$ be the orthogonal projector onto the principal eigenspace. In \cref{eq:baseline}, propagation preserves $\Pi_1 Z$ and scales the magnitude of each non-principal mode by $|\lambda_i|^T$. Since $|\lambda_i|<1$ for every such mode, these contributions vanish as $T\to\infty$, and $H^{(T)}\to\Pi_1 Z$.
 
-Consider the second update. Applying $\widehat A$ to a convex combination of $\widehat A Z$ and $Z$ gives a mixture of $\widehat A^2 Z$ and $\widehat A Z$. Assigning weight $a\in(0,1)$ to $Z$ changes the gain from $\lambda^2$ to $(1-a)\lambda^2+a\lambda$. For $0<\lambda<1$, the gain increases by $a\lambda(1-\lambda)$, whereas for $\lambda<0$ the two powers have opposite signs and can cancel. A single shared weight thus adjusts attenuation differently across modes.
+At finite depth, the gain $\lambda^T$ is fixed because each update propagates only the latest state. Reusing an earlier state lets us combine different powers of $\lambda$ while keeping both $\widehat A$ and the number of updates fixed.
+
+For example, at the second update, applying $\widehat A$ to $(1-a)\widehat A Z+aZ$ with $a\in(0,1)$ changes the gain from $\lambda^2$ to $(1-a)\lambda^2+a\lambda$. For $0<\lambda<1$, the gain increases by $a\lambda(1-\lambda)$, whereas for $\lambda<0$ the two powers have opposite signs and can cancel. A single shared weight thus adjusts attenuation differently across modes.
 
 EigenRec extends this idea by mixing the latest state with its two predecessors before each graph multiplication. Reusing the same three weights at every step lets us combine a growing range of powers of $\widehat A$ with a fixed number of parameters (\cref{prop:representation}). We initialize all three states identically:
 \begin{equation}
@@ -198,20 +196,20 @@ Consequently, EigenRec is designed to shape finite-depth behavior rather than el
 
 \subsection{Spectral-Interval Root Separation}
 \label{sec:intervals}
-We consider two prescribed non-principal spectral intervals,
+\Cref{prop:schur} places all non-principal roots inside the unit disk but gives no lower bound on their moduli. Can one coefficient triple separate the roots of small-magnitude modes from those of selected positive modes? We prescribe two intervals,
 \begin{equation}
 \begin{aligned}
 \mathcal I_{\rm low}&=[-\lambda_{\rm low},\lambda_{\rm low}],\\
 \mathcal I_{\rm high}&=[\lambda_{\rm high},\bar\lambda],
 \end{aligned}
 \end{equation}
-where $0<\lambda_{\rm low}<\lambda_{\rm high}<\bar\lambda<1$. These intervals are design targets, not assumptions about label relevance. For $T\ge1$, $\lambda\in\mathcal I_{\rm low}$ and $t\in\mathcal I_{\rm high}$, \cref{eq:convex-poly} already gives
+where $0<\lambda_{\rm low}<\lambda_{\rm high}<\bar\lambda<1$. We choose a positive target interval so that the powers in \cref{eq:convex-poly} cannot cancel. For $T\ge1$, $\lambda\in\mathcal I_{\rm low}$ and $t\in\mathcal I_{\rm high}$, comparing each power of $|\lambda|$ with the corresponding power of $t$ gives
 \begin{equation}
 \frac{|h_T(\lambda)|}{h_T(t)}
 \le \left(\frac{\lambda_{\rm low}}{\lambda_{\rm high}}\right)^{m_T}<1.
 \label{eq:ratio}
 \end{equation}
-This compares gains independently of the input amplitudes. A separate question concerns the dynamics: can we separate \emph{all three} root moduli across the intervals, including roots that may contribute little to the initialized response? We derive sufficient conditions using Rouch\'e's theorem \citep{ahlfors1979complex}.
+This ordering holds even for ordinary propagation ($c_2=1$), whose characteristic polynomial $r^2(r-\lambda)$ has two zero roots in both intervals. Separating \emph{all three} root moduli therefore requires additional constraints. We use Rouch\'e's theorem \citep{ahlfors1979complex} to derive sufficient conditions.
 
 \begin{proposition}[Low-magnitude interval]
 \label{prop:low}
@@ -222,7 +220,7 @@ For $r_*\in(0,1)$, if
 then $|r_j(\lambda)|<r_*$ for every $\lambda\in\mathcal I_{\rm low}$ and $j\in\{1,2,3\}$.
 \end{proposition}
 
-Define $R_\theta(t)=1-\theta+\theta t$ for $\theta\in(0,1)$. For $t\in(0,1)$, $t<R_\theta(t)<1$.
+For the target interval, choose a reference radius $R_\theta(t)=1-\theta+\theta t$ with $0<\theta<1$, so $t<R_\theta(t)<1$. This matches the affine rescaling of retained positive eigenvalues in \cref{sec:heuristic} for $\gamma=1-\theta$. Here the radius sets a lower bound on root moduli while $\widehat A$ stays fixed.
 \begin{proposition}[Positive target interval]
 \label{prop:high}
 For $t\in\mathcal I_{\rm high}$, if
@@ -233,7 +231,7 @@ c_0>F_\theta(t):=\frac{R_\theta(t)^3}{t}+c_2R_\theta(t)^2+c_1R_\theta(t),
 then $R_\theta(t)<|r_j(t)|<1$ for all three roots.
 \end{proposition}
 
-Since $F_\theta$ is strictly convex on the positive interval, define
+Strict convexity of $F_\theta$ reduces the target interval test to its endpoints. Combining the resulting lower bound on $c_0$ with the upper bound from \cref{prop:low}, we define
 \begin{equation}
 \begin{aligned}
 B_\theta&=\max\{F_\theta(\lambda_{\rm high}),F_\theta(\bar\lambda)\},\\
@@ -251,16 +249,19 @@ Under \cref{eq:simplex}, if $B_\theta<c_0<U_*$ and $r_*<R_\theta(\lambda_{\rm hi
 \end{aligned}
 \end{equation}
 \end{theorem}
-The certificate also gives absolute bounds on the initialized responses. For $T\ge1$ and the same $\lambda,t$,
+For $0<x<1$, the positive root equals $\rho_x$ (\cref{app:envelopes}). Each normalized response $h_T(x)/\rho_x^T$ is a convex combination of the preceding three values, so it stays between the smallest and largest initial values, $\rho_x^2$ and $1$. Combining this fact with \cref{thm:separation} and $|h_T(\lambda)|\le h_T(|\lambda|)$ gives, for $T\ge1$,
 \begin{equation}
 |h_T(\lambda)|\le r_*^T,\qquad
 h_T(t)>R_\theta(t)^{T+2}.
 \label{eq:envelopes}
 \end{equation}
-Since $R_\theta(t)>t$, the target response decays more slowly than $t^T$ asymptotically. The two-step offset reflects initialization. The proof uses positivity as well as root locations (see \cref{app:envelopes}). This persistence has a trade-off. For $0<\lambda<t$, the ratio $h_T(\lambda)/h_T(t)$ is at least $(\lambda/t)^T$ (see \cref{app:spectral}). Thus the filter retains positive target modes without improving relative suppression of smaller positive modes over ordinary propagation.
+The two-step offset allows these absolute bounds to overlap at small depths, where \cref{eq:ratio} still orders the gains. Since $R_\theta(t)>t$, the target response decays more slowly than $t^T$ asymptotically. This persistence has a trade-off. For $0<\lambda<t$, $h_T(\lambda)/h_T(t)\ge(\lambda/t)^T$ (\cref{app:spectral}), so relative suppression of smaller positive modes cannot improve over ordinary propagation. Classification also depends on the input projections and their alignment with labels (\cref{sec:experiments}).
+
+\Cref{thm:separation} tests a given triple. Both thresholds depend on $c_1,c_2$, which also determine $c_0=1-c_1-c_2$. Can we satisfy these coupled constraints for every admissible pair of intervals?
 
 \subsection{Constructive Feasible Coefficient Region}
 \label{sec:feasible}
+By \cref{prop:schur}, $r_*>\lambda_{\rm low}^{1/3}$ suffices on the low interval. Keeping $r_*<\lambda_{\rm high}^{1/3}$ also lets us choose $\theta$ with $r_*<R_\theta(t)<t^{1/3}$ throughout the target interval. The upper inequality leaves room to assign positive weights to all three states.
 \begin{theorem}[Nonempty sufficient region]
 \label{thm:construction}
 For any $0<\lambda_{\rm low}<\lambda_{\rm high}<\bar\lambda<1$, choose
