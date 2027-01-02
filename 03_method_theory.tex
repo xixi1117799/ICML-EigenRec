@@ -93,7 +93,7 @@ $\beta\backslash\gamma$ & 0 & 0.1 & 0.2 & 0.3\\
 
 We next examine whether rescaling can improve performance at a fixed truncation level. For APPNP with $\beta=0.8$, increasing $\gamma$ from 0 to 0.1 raises mean accuracy from 81.54\% to 82.03\%; for SGNN with $\beta=0.5$, the same change raises mean accuracy from 81.78\% to 82.86\%. These rescaled configurations also achieve the highest means in their respective grids, exceeding the unmodified baselines by 0.65 and 0.89 percentage points. Together, the comparisons suggest that a reduced-rank propagation operator can remain effective, and that adjusting the magnitudes of its retained eigenvalues can yield an additional benefit.
 
-These grid comparisons are descriptive and do not establish statistical significance. They motivate selective control of spectral persistence during propagation. Since explicitly constructing $\widehat A_{\beta,\gamma}$ requires eigendecomposition, which can be computationally prohibitive for large-scale graphs and can destroy sparsity, EigenRec applies a depth-shared recurrence directly to $\widehat A$. It does not reproduce hard truncation and rescaling; instead, the shared recurrence controls mode-dependent persistence.
+These grid comparisons are descriptive and do not establish statistical significance. They motivate a narrower design goal for EigenRec: to adjust how much of each mode survives at a fixed depth without reproducing the hard cutoff in \cref{eq:truncate}. Constructing $\widehat A_{\beta,\gamma}$ explicitly requires an eigendecomposition and can turn a sparse operator into a dense one. Can we keep $\widehat A$ fixed and control attenuation through the features we propagate at each step?
 
 \subsection{Repeated Propagation and Model Architecture}
 \label{sec:recurrence}
@@ -106,9 +106,11 @@ Let $\Pi_1=\sum_{i:\lambda_i=1}u_i u_i^\top$ be the orthogonal projector onto th
 \begin{equation}
 \mathcal E(H^{(T)})=\sum_{i=1}^N(1-\lambda_i)|\lambda_i|^{2T}\|z_i\|_2^2.
 \end{equation}
-Thus, repeated propagation progressively attenuates non-principal variation. Its spectral profile $\lambda^T$ offers limited control over the relative modal persistence at a fixed depth.
+Thus, ordinary propagation attenuates non-principal variation at a rate fixed by each eigenvalue. The single power $\lambda^T$ arises because every update acts only on the latest state.
 
-EigenRec introduces three historical states, initialized identically:
+Consider the second update. Applying $\widehat A$ to a convex combination of $\widehat A Z$ and $Z$ gives a mixture of $\widehat A^2 Z$ and $\widehat A Z$. Assigning weight $a\in(0,1)$ to $Z$ changes the gain from $\lambda^2$ to $(1-a)\lambda^2+a\lambda$. For $0<\lambda<1$, the gain increases by $a\lambda(1-\lambda)$, whereas for $\lambda<0$ the two powers have opposite signs and can cancel. A single shared weight thus adjusts attenuation differently across modes.
+
+EigenRec extends this idea by mixing the latest state with its two predecessors before each graph multiplication. Reusing the same three weights at every step lets us combine a growing range of powers of $\widehat A$ with a fixed number of parameters (\cref{prop:representation}). We initialize all three states identically:
 \begin{equation}
 G^{(0)}=G^{(1)}=G^{(2)}=Z.
 \end{equation}
@@ -148,7 +150,7 @@ h_T(\lambda)=\sum_{k=m_T}^T a_{T,k}\lambda^k,\quad a_{T,k}\geq0,\quad\sum_{k=m_T
 \label{eq:convex-poly}
 \end{equation}
 \end{proposition}
-The polynomial order can grow with propagation depth, while the number of shared recurrence coefficients remains fixed. For instance, $h_1(\lambda)=\lambda$ and $h_2(\lambda)=c_2\lambda^2+(c_0+c_1)\lambda$.
+In the two-update example of \cref{sec:recurrence}, the two earlier states both equal $Z$, so their combined weight is $a=c_0+c_1$ and $1-a=c_2$.
 
 \begin{proposition}[Finite-depth comparison on positive modes]
 \label{prop:comparison}
