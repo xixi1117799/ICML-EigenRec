@@ -1,7 +1,7 @@
 \section{Third-Order Recurrent Spectral Filtering}
 \label{sec:method}
 
-Given an undirected graph with nonnegative symmetric adjacency matrix $A\in\mathbb{R}^{N\times N}$, define the self-loop-augmented adjacency, degree matrix, and propagation operator by
+Repeated propagation lets nodes draw on information from farther away, but it can also erode local differences useful for classification. To see why these effects are coupled, consider an undirected graph with nonnegative symmetric adjacency matrix $A\in\mathbb{R}^{N\times N}$. We add self-loops and define the normalized propagation operator by
 \begin{equation}
 \begin{aligned}
 \widetilde A &= A+I_N,\quad
@@ -10,9 +10,9 @@ Given an undirected graph with nonnegative symmetric adjacency matrix $A\in\math
 \end{aligned}
 \label{eq:operator}
 \end{equation}
-Here $\widehat A$ is real symmetric, with spectrum in $(-1,1]$ by normalization and the positive self-loops (see \cref{app:graph}). Eigenvalue $1$ has multiplicity equal to the number of connected components. In a connected graph, the corresponding eigenvector is proportional to $\widetilde D^{1/2}\mathbf{1}$. The spectrum of $\widehat A$ plays a central role in spectral GNNs, where filters modulate graph-signal components according to their associated eigenvalues \citep{defferrard2016cheb}.
+Each multiplication by $\widehat A$ aggregates features from immediate neighbors and scales each spectral mode by its eigenvalue $\lambda$ \citep{defferrard2016cheb}. Since $\widehat A$ is symmetric with spectrum in $(-1,1]$ (\cref{app:graph}), $T$ successive multiplications preserve the modes at $\lambda=1$ and attenuate every other mode by a factor of $|\lambda|^T$ in magnitude. Thus, once we choose $T$ to reach a given neighborhood, we also fix how much of each mode survives.
 
-The experiments below motivate a depth-shared recurrence. We first derive the response after exactly $T$ updates and its limit as $T$ grows. We then ask which coefficients separate the characteristic roots of two spectral intervals and how that separation constrains the observable response.
+Our goal is to control how strongly different modes decay while keeping the number of propagation steps fixed. The key idea behind EigenRec is to reuse earlier states, which have undergone fewer rounds of propagation. Before each multiplication by $\widehat A$, EigenRec takes a convex combination of the three most recent states using the same weights at every step. This third-order recurrence combines different powers of $\widehat A$ without explicit eigendecomposition. To understand which changes in modal persistence might benefit classification, we first study a setting in which we can vary the eigenvalues directly.
 
 \subsection{Heuristic Experiments on Spectral Filtering}
 \label{sec:heuristic}
